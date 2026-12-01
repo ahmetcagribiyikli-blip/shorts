@@ -243,7 +243,7 @@ function floaters(sc,t){
     const x=W*((k*.173+.07)%1)+Math.sin(t*.6+k)*34*depth;
     const y=H+120-((t*sp*depth+k*(H+240)/N)%(H+240));
     const ty=(k+SEED)%5;
-    g.save();g.translate(x,y);g.rotate(Math.sin(t*.8+k*1.7)*.35);g.globalAlpha=.16+.16*depth;
+    g.save();g.translate(x,y);g.rotate(Math.sin(t*.8+k*1.7)*.35);g.globalAlpha=.26+.2*depth;
     if(ty===0){
       g.fillStyle='#FFC72C';g.beginPath();g.arc(0,0,sz*.5,0,7);g.fill();g.lineWidth=sz*.07;g.strokeStyle='#E0A100';g.stroke();
       g.fillStyle='#8A5A00';g.font=(sz*.6)+'px Anton, Impact, sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText('$',0,2);
@@ -260,16 +260,21 @@ function floaters(sc,t){
     g.restore();
   }
 }
+function focusGlow(sc,t){
+  const r=620+40*Math.sin(t*1.2),rg=g.createRadialGradient(W/2,H*.34,0,W/2,H*.34,r);
+  rg.addColorStop(0,sc.pal[1]+'cc');rg.addColorStop(.55,sc.pal[1]+'44');rg.addColorStop(1,sc.pal[1]+'00');
+  g.save();g.globalCompositeOperation='screen';g.globalAlpha=.6;g.fillStyle=rg;g.fillRect(-80,-80,W+160,H+160);g.restore();
+}
 function emoTint(sc,t){
   const neg=sc.kind==='down',pos=/^(up|coins|shield|target|bulb)$/.test(sc.kind);
-  if(!neg&&!pos)return;
+  if(sc.hook||(!neg&&!pos))return;
   const c=neg?'#FF3B3B':'#2EE6A6',rg=g.createRadialGradient(W/2,H*.3,0,W/2,H*.3,H*.7);
   rg.addColorStop(0,c+'66');rg.addColorStop(1,c+'00');
-  g.save();g.globalAlpha=.75+.25*Math.sin(t*2);g.fillStyle=rg;g.fillRect(-80,-80,W+160,H+160);g.restore();
+  g.save();g.globalCompositeOperation='screen';g.globalAlpha=.45+.15*Math.sin(t*2);g.fillStyle=rg;g.fillRect(-80,-80,W+160,H+160);g.restore();
 }
 function silh(sc,t){
   const st=SEED%3,P=1620;
-  [[14,.18,1],[34,.30,0]].forEach(([sp,al,far])=>{
+  [[14,.12,1],[34,.2,0]].forEach(([sp,al,far])=>{
     const o=(t*sp)%P;g.fillStyle='rgba(0,0,0,'+al+')';
     for(let rep=0;rep<2;rep++){
       const bx=-o+rep*P;
@@ -303,7 +308,7 @@ function bg(sc,t,local){
     g.lineWidth=7;g.strokeStyle='#fff';g.beginPath();g.arc(0,0,58,0,7);g.stroke();
     g.fillStyle='#fff';g.fillText('$',0,4);g.restore();
   }
-  emoTint(sc,t);silh(sc,t);chartLine(sc,t);floaters(sc,t);
+  focusGlow(sc,t);emoTint(sc,t);silh(sc,t);chartLine(sc,t);floaters(sc,t);
   extras(sc,t);
   g.restore();
 }
@@ -1208,13 +1213,13 @@ function drawLoop(lt,t){
   popText('WATCH AGAIN',1250,100,'#FFD23F',.2,lt,900);
 }
 function drawChar(t,sc,local,wi){
-  const left=$('charPos').value!=='right',cx=left?250:W-250,base=1500;
+  const left=$('charPos').value!=='right',cx=left?270:W-270,base=1520;
   const am=ampAt(t),talk=am>.05;
   let mood=(sc.hook||sc.kind==='down')?'wow':(/^(up|coins|shield|target|bulb|badge)$/.test(sc.kind)?'happy':(/^(stat|pie|clock)$/.test(sc.kind)?'point':'calm'));
   const rx=reaction(sc,wi,t),rxa=rx?rx.age:0;if(rx)mood=rx.type;
   const ph=t%7,idleOk=!rx&&mood==='calm'&&!talk;
   const kw=sc.hook?words[hookKey(sc)]:null,ka=kw?t-(kw.t0*dur()+off):9;
-  const pop=Math.max(0,1-local*3.5),sz=(sc.hook?.82+.55*Math.pow(Math.max(0,1-local/.7),2):1)*(1+.06*pop)*((ka>=0&&ka<.3)?1+.12*(1-ka/.3):1);
+  const pop=Math.max(0,1-local*3.5),sz=(sc.hook?.9+.5*Math.pow(Math.max(0,1-local/.7),2):1.25)*(1+.06*pop)*((ka>=0&&ka<.3)?1+.12*(1-ka/.3):1);
   const shr=(ph>3.5&&ph<4.2)?-Math.sin((ph-3.5)/.7*Math.PI)*14:0,look=(ph>5.2&&ph<6.4)?(Math.floor(t/7)%2?14:-14):0;
   {
     const gx=g.createRadialGradient(cx,base+60,20,cx,base+60,430);
