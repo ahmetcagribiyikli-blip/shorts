@@ -103,7 +103,8 @@ footer{max-width:520px;margin:0 auto;padding:0 16px 28px;font-size:13px;color:va
 <div id="kStatus" role="status"></div>
 </section>
 
-<section>
+<div class="row"><button id="imgToggle" type="button">Stok / kendi video bölümünü göster</button></div>
+<section id="imgSec" style="display:none">
 <h2><span class="n">3</span>Görüntü (isteğe bağlı)</h2>
 <label class="file"><input type="file" id="ownClips" multiple><span id="ownName">Kendi videolarını ekle (ekran kaydı gibi)</span></label>
 <div class="hint">Birden fazla seçersen sahnelere sırayla dağıtılır. Tek video seçersen baştan sona akar. En iyisi, anlattığın işlemi telefonda ekran kaydıyla çekmek. Eklediğin videolar aşağıdaki listede her sahneye dağıtılır, tik ile seçebilirsin. Karakter kullanıyorsan bu bölümü boş bırakabilirsin.</div>
@@ -227,6 +228,30 @@ function parse(){
   $('count').textContent=words.length?words.length+' kelime, '+scenes.length+' sahne':'Henüz metin yok.';
 }
 
+function emoTint(sc,t){
+  const neg=sc.kind==='down',pos=/^(up|coins|shield|target|bulb)$/.test(sc.kind);
+  if(!neg&&!pos)return;
+  const c=neg?'#FF3B3B':'#2EE6A6',rg=g.createRadialGradient(W/2,H*.3,0,W/2,H*.3,H*.7);
+  rg.addColorStop(0,c+'66');rg.addColorStop(1,c+'00');
+  g.save();g.globalAlpha=.75+.25*Math.sin(t*2);g.fillStyle=rg;g.fillRect(-80,-80,W+160,H+160);g.restore();
+}
+function silh(sc,t){
+  const st=SEED%3,P=1620;
+  [[14,.18,1],[34,.30,0]].forEach(([sp,al,far])=>{
+    const o=(t*sp)%P;g.fillStyle='rgba(0,0,0,'+al+')';
+    for(let rep=0;rep<2;rep++){
+      const bx=-o+rep*P;
+      if(st===2){
+        g.beginPath();g.moveTo(bx,H+10);
+        for(let x=0;x<=P;x+=60){g.lineTo(bx+x,H-(far?330:210)-Math.sin((x/P)*Math.PI*6+(far?1:3))*(far?70:50))}
+        g.lineTo(bx+P,H+10);g.closePath();g.fill();
+      }else for(let k=0;k<18;k++){
+        const hh=st===1?(far?110:70)+((k*37)%9)*(far?26:20)+k*(far?6:4):(far?170:120)+((k*53+(far?7:0))%7)*(far?44:34);
+        g.fillRect(bx+k*90,H-hh,far?74:80,hh+10);
+      }
+    }
+  });
+}
 function bg(sc,t,local){
   const c=sc.pal;
   g.save();
@@ -246,6 +271,7 @@ function bg(sc,t,local){
     g.lineWidth=7;g.strokeStyle='#fff';g.beginPath();g.arc(0,0,58,0,7);g.stroke();
     g.fillStyle='#fff';g.fillText('$',0,4);g.restore();
   }
+  emoTint(sc,t);silh(sc,t);
   extras(sc,t);
   g.restore();
 }
@@ -1158,6 +1184,14 @@ function drawChar(t,sc,local,wi){
   const kw=sc.hook?words[hookKey(sc)]:null,ka=kw?t-(kw.t0*dur()+off):9;
   const pop=Math.max(0,1-local*3.5),sz=(sc.hook?.82+.55*Math.pow(Math.max(0,1-local/.7),2):1)*(1+.06*pop)*((ka>=0&&ka<.3)?1+.12*(1-ka/.3):1);
   const shr=(ph>3.5&&ph<4.2)?-Math.sin((ph-3.5)/.7*Math.PI)*14:0,look=(ph>5.2&&ph<6.4)?(Math.floor(t/7)%2?14:-14):0;
+  {
+    const gx=g.createRadialGradient(cx,base+60,20,cx,base+60,430);
+    gx.addColorStop(0,'rgba(255,255,255,.26)');gx.addColorStop(1,'rgba(255,255,255,0)');
+    g.fillStyle=gx;g.fillRect(cx-450,base-430,900,1000);
+    g.save();g.globalAlpha=.11+.03*Math.sin(t*1.5);
+    const cg=g.createLinearGradient(0,base-500,0,base+400);cg.addColorStop(0,'#fff');cg.addColorStop(1,'rgba(255,255,255,0)');
+    g.fillStyle=cg;g.beginPath();g.moveTo(cx-60,base-500);g.lineTo(cx+60,base-500);g.lineTo(cx+400,base+400);g.lineTo(cx-400,base+400);g.closePath();g.fill();g.restore();
+  }
   g.save();
   g.translate(cx,base+Math.sin(t*2.2)*5-pop*24-(talk?am*10:0)+shr);
   g.rotate(Math.sin(t*1.4)*.025+(mood==='wow'?Math.sin(t*28)*.012*am:0)+(mood==='think'?.09:0)+(mood==='debt'?.1:0)+((ka>=0&&ka<.3)?Math.sin(t*40)*.05*(1-ka/.3):0));
@@ -1380,6 +1414,10 @@ $('save').addEventListener('click',async()=>{
   say('İndirme başladı. Olmazsa videoya uzun bas.');
 });
 
+function renum(){let n=0;document.querySelectorAll('main section').forEach(sec=>{if(sec.style.display==='none')return;const b=sec.querySelector('.n');if(b)b.textContent=++n})}
+function setImg(show){$('imgSec').style.display=show?'':'none';$('imgToggle').textContent=show?'Stok / kendi video bölümünü gizle':'Stok / kendi video bölümünü göster';try{localStorage.setItem('imgSec',show?'1':'0')}catch(e){}renum()}
+$('imgToggle').addEventListener('click',()=>setImg($('imgSec').style.display==='none'));
+try{setImg(localStorage.getItem('imgSec')==='1')}catch(e){setImg(false)}
 if(!window.MediaRecorder)say('Bu tarayıcı video kaydını desteklemiyor. Safari’yi güncelle.',true);
 idle();
 if(document.fonts&&document.fonts.load){Promise.all([document.fonts.load('118px Anton'),document.fonts.load('16px Archivo')]).then(()=>{if(!mode)draw(0)}).catch(()=>{})}
