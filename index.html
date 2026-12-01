@@ -386,7 +386,7 @@ function drawHook(sc,i,t,d){
   }
   g.restore();
 }
-let sinkDest=null,master=null;
+let sinkDest=null,master=null,fxB=null,fxSrc=null;
 function drawStat(sc,t,local){
   const raw=sc.num||'0',pre=raw[0]==='$'?'$':'',suf=raw.slice(-1)==='%'?'%':'';
   const body=raw.replace(/[$%,]/g,''),val=parseFloat(body)||0,dec=(body.split('.')[1]||'').length;
@@ -428,24 +428,24 @@ function hookKey(sc){
   }
   return key;
 }
-function sfx(sink0,tz){
+function sfxBuild(OC,sink0,tz){
   if(master){try{master.disconnect()}catch(e){}}
   if(!$('fx').checked)return;
-  const d=dur(),A=ctx.currentTime;
-  master=ctx.createGain();master.connect(sink0);const sink=master;
-  const nb=ctx.createBuffer(1,ctx.sampleRate,ctx.sampleRate),nd=nb.getChannelData(0);
+  const d=dur(),A=OC.currentTime;
+  master=OC.createGain();master.connect(sink0);const sink=master;
+  const nb=OC.createBuffer(1,OC.sampleRate,OC.sampleRate),nd=nb.getChannelData(0);
   for(let i=0;i<nd.length;i++)nd[i]=Math.random()*2-1;
   const whoosh=at=>{
     at=Math.max(at,A);
-    const s=ctx.createBufferSource();s.buffer=nb;
-    const f=ctx.createBiquadFilter();f.type='bandpass';f.Q.value=.9;
+    const s=OC.createBufferSource();s.buffer=nb;
+    const f=OC.createBiquadFilter();f.type='bandpass';f.Q.value=.9;
     f.frequency.setValueAtTime(300,at);f.frequency.exponentialRampToValueAtTime(3500,at+.32);
-    const gn=ctx.createGain();gn.gain.setValueAtTime(0,at);gn.gain.linearRampToValueAtTime(.16,at+.15);gn.gain.linearRampToValueAtTime(0,at+.34);
+    const gn=OC.createGain();gn.gain.setValueAtTime(0,at);gn.gain.linearRampToValueAtTime(.16,at+.15);gn.gain.linearRampToValueAtTime(0,at+.34);
     s.connect(f);f.connect(gn);gn.connect(sink);s.start(at);s.stop(at+.4);
   };
   const tone=(at,fq,len,vol,type)=>{
     at=Math.max(at,A);
-    const o=ctx.createOscillator(),gn=ctx.createGain();o.type=type;
+    const o=OC.createOscillator(),gn=OC.createGain();o.type=type;
     o.frequency.setValueAtTime(fq,at);o.frequency.exponentialRampToValueAtTime(Math.max(30,fq*.5),at+len);
     gn.gain.setValueAtTime(vol,at);gn.gain.exponentialRampToValueAtTime(.001,at+len);
     o.connect(gn);gn.connect(sink);o.start(at);o.stop(at+len+.05);
@@ -461,8 +461,8 @@ function sfx(sink0,tz){
   });
   {
     let last=-9;
-    const ding=(at,fq,len,vol)=>{at=Math.max(at,A);const o=ctx.createOscillator(),gn=ctx.createGain();o.type='sine';o.frequency.value=fq;gn.gain.setValueAtTime(vol,at);gn.gain.exponentialRampToValueAtTime(.001,at+len);o.connect(gn);gn.connect(sink);o.start(at);o.stop(at+len+.05)};
-    const rise=(at,len,vol)=>{at=Math.max(at,A);const o=ctx.createOscillator(),gn=ctx.createGain();o.type='triangle';o.frequency.setValueAtTime(380,at);o.frequency.exponentialRampToValueAtTime(1400,at+len);gn.gain.setValueAtTime(vol,at);gn.gain.exponentialRampToValueAtTime(.001,at+len+.05);o.connect(gn);gn.connect(sink);o.start(at);o.stop(at+len+.1)};
+    const ding=(at,fq,len,vol)=>{at=Math.max(at,A);const o=OC.createOscillator(),gn=OC.createGain();o.type='sine';o.frequency.value=fq;gn.gain.setValueAtTime(vol,at);gn.gain.exponentialRampToValueAtTime(.001,at+len);o.connect(gn);gn.connect(sink);o.start(at);o.stop(at+len+.05)};
+    const rise=(at,len,vol)=>{at=Math.max(at,A);const o=OC.createOscillator(),gn=OC.createGain();o.type='triangle';o.frequency.setValueAtTime(380,at);o.frequency.exponentialRampToValueAtTime(1400,at+len);gn.gain.setValueAtTime(vol,at);gn.gain.exponentialRampToValueAtTime(.001,at+len+.05);o.connect(gn);gn.connect(sink);o.start(at);o.stop(at+len+.1)};
     const SX=[['money',/^(money|cash|dollars?|income|salary|rich|wealth|savings?|paycheck)$/i],['debt',/^(debt|owe|loans?|late|fees?|drops?|wreck|wrecking|hurts?|lose|broke|trap)$/i],['grow',/^(grow|grows|growing|higher|rise|rises|win|wins|boost|improve|improves)$/i],['warn',/^(never|stop|mistake|wrong|avoid|false|myth)$/i]];
     words.forEach(w=>{
       const at=tz+w.t0*d+off;if(at-last<.7)return;
@@ -479,8 +479,8 @@ function sfx(sink0,tz){
   }
   if(OUT()){const os=tz+d+.3;whoosh(os-.05);tone(os+.45,1318,.4,.07,'sine')}
   const vol=parseFloat($('musVol').value);
-  const bus=ctx.createGain();bus.gain.value=vol*.5;
-  const lp=ctx.createBiquadFilter();lp.type='lowpass';lp.frequency.value=3500;
+  const bus=OC.createGain();bus.gain.value=vol*.5;
+  const lp=OC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=3500;
   bus.connect(lp);lp.connect(sink);
   const total=d+OUT()+.4,beat=60/(88+(SEED%4)*6),bar=beat*4;
   const drop=Math.max(.9,scenes.length>1?words[scenes[1].s].t0*d+off:.9);
@@ -489,36 +489,36 @@ function sfx(sink0,tz){
   const CH=CHS[SEED%3];
   const noiseHit=(at,type,fq,len,peak)=>{
     at=Math.max(at,A);
-    const sn=ctx.createBufferSource();sn.buffer=nb;
-    const f=ctx.createBiquadFilter();f.type=type;f.frequency.value=fq;
-    const gn=ctx.createGain();gn.gain.setValueAtTime(peak,at);gn.gain.exponentialRampToValueAtTime(.001,at+len);
+    const sn=OC.createBufferSource();sn.buffer=nb;
+    const f=OC.createBiquadFilter();f.type=type;f.frequency.value=fq;
+    const gn=OC.createGain();gn.gain.setValueAtTime(peak,at);gn.gain.exponentialRampToValueAtTime(.001,at+len);
     sn.connect(f);f.connect(gn);gn.connect(bus);sn.start(at);sn.stop(at+len+.02);
   };
   const pluck=(at,fq,len,peak,type)=>{
     at=Math.max(at,A);
-    const o=ctx.createOscillator(),gn=ctx.createGain();o.type=type;o.frequency.value=fq;
+    const o=OC.createOscillator(),gn=OC.createGain();o.type=type;o.frequency.value=fq;
     gn.gain.setValueAtTime(0,at);gn.gain.linearRampToValueAtTime(peak,at+.012);gn.gain.exponentialRampToValueAtTime(.001,at+len);
     o.connect(gn);gn.connect(bus);o.start(at);o.stop(at+len+.05);
   };
   for(let k=0;k*bar<total;k++){
     const at=Math.max(tz+k*bar,A),ch=CH[k%4];
     ch.t.forEach(m=>{
-      const o=ctx.createOscillator(),gn=ctx.createGain();o.type='triangle';o.frequency.value=mf(m);
+      const o=OC.createOscillator(),gn=OC.createGain();o.type='triangle';o.frequency.value=mf(m);
       gn.gain.setValueAtTime(0,at);gn.gain.linearRampToValueAtTime(.05,at+.35);gn.gain.setValueAtTime(.05,at+bar-.4);gn.gain.linearRampToValueAtTime(0,at+bar);
       o.connect(gn);gn.connect(bus);o.start(at);o.stop(at+bar+.05);
     });
   }
   {
-    const sn=ctx.createBufferSource();sn.buffer=nb;sn.loop=true;
-    const f=ctx.createBiquadFilter();f.type='bandpass';f.Q.value=.8;
+    const sn=OC.createBufferSource();sn.buffer=nb;sn.loop=true;
+    const f=OC.createBiquadFilter();f.type='bandpass';f.Q.value=.8;
     f.frequency.setValueAtTime(300,tz);f.frequency.exponentialRampToValueAtTime(5000,tz+drop);
-    const gn=ctx.createGain();gn.gain.setValueAtTime(0,tz);gn.gain.linearRampToValueAtTime(.35,tz+drop-.05);gn.gain.linearRampToValueAtTime(0,tz+drop);
+    const gn=OC.createGain();gn.gain.setValueAtTime(0,tz);gn.gain.linearRampToValueAtTime(.35,tz+drop-.05);gn.gain.linearRampToValueAtTime(0,tz+drop);
     sn.connect(f);f.connect(gn);gn.connect(bus);sn.start(Math.max(tz,A));sn.stop(tz+drop+.05);
   }
   noiseHit(tz+drop,'highpass',4000,.6,.25);
   for(let n=Math.ceil(drop/beat);n*beat<total;n++){
     const at=tz+n*beat,ch=CH[Math.floor(n/4)%4],at2=Math.max(at,A);
-    const o=ctx.createOscillator(),gn=ctx.createGain();o.type='sine';
+    const o=OC.createOscillator(),gn=OC.createGain();o.type='sine';
     o.frequency.setValueAtTime(160,at2);o.frequency.exponentialRampToValueAtTime(42,at2+.12);
     gn.gain.setValueAtTime(.7,at2);gn.gain.exponentialRampToValueAtTime(.001,at2+.25);
     o.connect(gn);gn.connect(bus);o.start(at2);o.stop(at2+.3);
@@ -528,6 +528,14 @@ function sfx(sink0,tz){
     [0,1].forEach(h=>pluck(at+h*beat/2,mf(ch.t[(n*2+h)%3]+12),.22,.06,'triangle'));
   }
   bus.gain.setValueAtTime(vol*.5,tz+Math.max(.5,total-1.2));bus.gain.linearRampToValueAtTime(0,tz+total);
+}
+async function renderFx(){
+  if(!$('fx').checked)return null;
+  const OAC=window.OfflineAudioContext||window.webkitOfflineAudioContext;
+  if(!OAC)return null;
+  const OC=new OAC(2,Math.ceil((dur()+OUT()+1)*44100),44100);
+  sfxBuild(OC,OC.destination,0);
+  return await OC.startRendering();
 }
 let activeV=null;
 const KTERM={card:['credit card payment','paying with card','contactless payment','shopping checkout','swiping credit card','online shopping laptop'],coins:['cash money savings','counting money','piggy bank coins','dollar bills falling','wallet cash','golden coins'],down:['stressed person bills','worried man laptop','empty wallet','rain window sad','arguing couple bills','stock market crash red'],up:['stock market growth','business growth chart','city skyline sunrise','plant growing time lapse','rocket launch','success celebration'],shield:['family home security','happy family home','safe lock vault','umbrella rain protection','shield protection','smiling family kitchen'],stat:['calculator finance numbers','business charts desk','data analytics screen','typing laptop numbers','spreadsheet monitor','accountant desk'],pie:['budget planning notebook','calculator budget','planning finances table','writing notes desk','piggy bank','home budget'],home:['house keys apartment','neighborhood houses','moving boxes apartment','modern house exterior','real estate sign','kitchen home interior'],clock:['clock time passing','calendar planning','hourglass sand','time lapse city','calendar pages flipping','alarm clock morning'],target:['dartboard target','planning goals desk','climbing mountain','chess strategy','checklist writing','running track'],bulb:['idea light bulb','thinking person notebook','lightbulb moment','brainstorm sticky notes','person thinking window','reading book coffee'],badge:['city business people walking','modern office work','busy city street','people phone walking','coffee shop laptop','night city traffic']};
@@ -1275,7 +1283,7 @@ function pickMime(){
 async function start(record,onlyHook){
   if(!words.length||!buf)return;
   try{
-    if(src){try{src.stop()}catch(e){}}if(activeV){activeV.pause();activeV=null}
+    if(src){try{src.stop()}catch(e){}}if(fxSrc){try{fxSrc.stop()}catch(e){}fxSrc=null}if(activeV){activeV.pause();activeV=null}
     ctx=ctx||new AC();
     try{const sb=ctx.createBuffer(1,1,22050),ss=ctx.createBufferSource();ss.buffer=sb;ss.connect(ctx.destination);ss.start(0)}catch(e){}
     await ctx.resume();
@@ -1286,6 +1294,8 @@ async function start(record,onlyHook){
       return;
     }
     src=ctx.createBufferSource();src.buffer=buf;
+    say('Müzik ve efektler hazırlanıyor…');
+    try{fxB=await renderFx()}catch(e){fxB=null}
     hookEndT=onlyHook?((scenes.length>1?words[scenes[1].s].t0*dur()+off:dur())+.15):0;
     if(record){
       const dest=ctx.createMediaStreamDestination();sinkDest=dest;src.connect(dest);
@@ -1304,7 +1314,7 @@ async function start(record,onlyHook){
       rec.start(500);
       $('result').hidden=true;
     }else src.connect(ctx.destination);
-    mode=record?'rec':'prev';t0=ctx.currentTime+.15;wallStart=performance.now();lastT=-9;lastTchange=wallStart;if(hookEndT)src.start(t0,0,hookEndT);else src.start(t0);sfx(record?sinkDest:ctx.destination,t0);
+    mode=record?'rec':'prev';t0=ctx.currentTime+.15;wallStart=performance.now();lastT=-9;lastTchange=wallStart;if(hookEndT)src.start(t0,0,hookEndT);else src.start(t0);if(fxB){const fs=ctx.createBufferSource();fs.buffer=fxB;fs.connect(record?sinkDest:ctx.destination);fs.start(t0);fxSrc=fs}
     $('prev').disabled=true;$('rec').disabled=true;$('recHook').disabled=true;
     say(record?'Video oluşturuluyor. Ekranı açık tut ve bu sayfadan çıkma.':'Önizleme oynuyor.');
     loop();
@@ -1316,6 +1326,7 @@ function abortRun(){
   cancelAnimationFrame(raf);
   const was=mode;mode=null;
   try{src.stop()}catch(e){}
+  if(fxSrc){try{fxSrc.stop()}catch(e){}fxSrc=null}
   if(activeV){activeV.pause();activeV=null}
   if(was==='rec'&&rec&&rec.state!=='inactive'){try{rec.onstop=null;rec.stop()}catch(e){}}
   refresh();
@@ -1335,6 +1346,7 @@ function loop(){
 
 function finish(){
   cancelAnimationFrame(raf);
+  if(fxSrc){try{fxSrc.stop()}catch(e){}fxSrc=null}
   const was=mode;mode=null;if(activeV){activeV.pause();activeV=null}
   if(was==='rec'&&rec&&rec.state!=='inactive')rec.stop();else say('');
   refresh();
