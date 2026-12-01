@@ -228,6 +228,38 @@ function parse(){
   $('count').textContent=words.length?words.length+' kelime, '+scenes.length+' sahne':'Henüz metin yok.';
 }
 
+function chartLine(sc,t){
+  g.save();g.globalAlpha=.2;g.strokeStyle=sc.pal[2];g.lineWidth=7;g.lineJoin='round';g.beginPath();
+  for(let x=-20;x<=W+20;x+=20){
+    const u=x/W*6+t*.5,y=H*.2-(Math.sin(u)*70+Math.sin(u*2.3+1)*35+x*.12-100);
+    if(x===-20)g.moveTo(x,y);else g.lineTo(x,y);
+  }
+  g.stroke();g.restore();
+}
+function floaters(sc,t){
+  const N=cv.width<1000?12:16;
+  for(let k=0;k<N;k++){
+    const depth=.45+((k*37)%10)/10*.9,sz=(34+((k*53)%7)*13)*depth,sp=26+((k*29)%9)*9;
+    const x=W*((k*.173+.07)%1)+Math.sin(t*.6+k)*34*depth;
+    const y=H+120-((t*sp*depth+k*(H+240)/N)%(H+240));
+    const ty=(k+SEED)%5;
+    g.save();g.translate(x,y);g.rotate(Math.sin(t*.8+k*1.7)*.35);g.globalAlpha=.16+.16*depth;
+    if(ty===0){
+      g.fillStyle='#FFC72C';g.beginPath();g.arc(0,0,sz*.5,0,7);g.fill();g.lineWidth=sz*.07;g.strokeStyle='#E0A100';g.stroke();
+      g.fillStyle='#8A5A00';g.font=(sz*.6)+'px Anton, Impact, sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText('$',0,2);
+    }else if(ty===1){
+      g.fillStyle='#fff';g.font=(sz*.9)+'px Anton, Impact, sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText('%',0,0);
+    }else if(ty===2){
+      g.fillStyle='#3DDC97';g.beginPath();g.moveTo(0,-sz*.5);g.lineTo(sz*.45,0);g.lineTo(sz*.15,0);g.lineTo(sz*.15,sz*.5);g.lineTo(-sz*.15,sz*.5);g.lineTo(-sz*.15,0);g.lineTo(-sz*.45,0);g.closePath();g.fill();
+    }else if(ty===3){
+      const hs=[.5,.8,.35,.95];
+      for(let j=0;j<4;j++){g.fillStyle=j%2?'#3DDC97':'#FF5C5C';g.fillRect((j-1.5)*sz*.28-sz*.09,-hs[j]*sz*.5,sz*.18,hs[j]*sz)}
+    }else{
+      g.fillStyle='#6A8CFF';rr(-sz*.6,-sz*.38,sz*1.2,sz*.76,sz*.1);g.fill();g.fillStyle='rgba(255,255,255,.7)';g.fillRect(-sz*.6,-sz*.15,sz*1.2,sz*.14);
+    }
+    g.restore();
+  }
+}
 function emoTint(sc,t){
   const neg=sc.kind==='down',pos=/^(up|coins|shield|target|bulb)$/.test(sc.kind);
   if(!neg&&!pos)return;
@@ -271,7 +303,7 @@ function bg(sc,t,local){
     g.lineWidth=7;g.strokeStyle='#fff';g.beginPath();g.arc(0,0,58,0,7);g.stroke();
     g.fillStyle='#fff';g.fillText('$',0,4);g.restore();
   }
-  emoTint(sc,t);silh(sc,t);
+  emoTint(sc,t);silh(sc,t);chartLine(sc,t);floaters(sc,t);
   extras(sc,t);
   g.restore();
 }
@@ -1199,12 +1231,13 @@ function drawChar(t,sc,local,wi){
   g.lineJoin='round';g.lineCap='round';
   /* boyun ve gövde */
   g.fillStyle='#E2AE86';g.fillRect(-32,90,64,60);
-  g.fillStyle=SUIT;g.beginPath();g.moveTo(-190,340);g.lineTo(-190,235);g.quadraticCurveTo(-190,135,-90,125);g.lineTo(90,125);g.quadraticCurveTo(190,135,190,235);g.lineTo(190,340);g.closePath();g.fill();
+  g.fillStyle=SUIT;g.beginPath();g.moveTo(-190,700);g.lineTo(-190,235);g.quadraticCurveTo(-190,135,-90,125);g.lineTo(90,125);g.quadraticCurveTo(190,135,190,235);g.lineTo(190,700);g.closePath();g.fill();
   g.fillStyle='#F4F7FD';g.beginPath();g.moveTo(-54,125);g.lineTo(54,125);g.lineTo(0,240);g.closePath();g.fill();
   g.fillStyle='rgba(0,0,0,.3)';
-  g.beginPath();g.moveTo(-54,125);g.lineTo(0,240);g.lineTo(-84,340);g.lineTo(-124,150);g.closePath();g.fill();
-  g.beginPath();g.moveTo(54,125);g.lineTo(0,240);g.lineTo(84,340);g.lineTo(124,150);g.closePath();g.fill();
-  g.fillStyle=TIE;g.beginPath();g.moveTo(-17,136);g.lineTo(17,136);g.lineTo(12,172);g.lineTo(28,305);g.lineTo(0,328);g.lineTo(-28,305);g.lineTo(-12,172);g.closePath();g.fill();
+  g.beginPath();g.moveTo(-54,125);g.lineTo(0,240);g.lineTo(-96,430);g.lineTo(-124,150);g.closePath();g.fill();
+  g.beginPath();g.moveTo(54,125);g.lineTo(0,240);g.lineTo(96,430);g.lineTo(124,150);g.closePath();g.fill();
+  g.fillStyle=TIE;g.beginPath();g.moveTo(-17,136);g.lineTo(17,136);g.lineTo(12,172);g.lineTo(28,385);g.lineTo(0,410);g.lineTo(-28,385);g.lineTo(-12,172);g.closePath();g.fill();
+  g.strokeStyle='rgba(0,0,0,.35)';g.lineWidth=5;g.beginPath();g.moveTo(0,410);g.lineTo(0,700);g.stroke();
   /* kafa */
   g.fillStyle='#F1C7A0';
   g.beginPath();g.arc(-104,6,20,0,7);g.fill();g.beginPath();g.arc(104,6,20,0,7);g.fill();
