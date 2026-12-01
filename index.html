@@ -413,7 +413,7 @@ function illus(sc,t,local){
   if(sc.hook&&$('hookStyle').value==='swap'){drawSwap(sc,t,local);return}
   if(sc.hook&&$('hookStyle').value==='chart')sc=Object.assign({},sc,{kind:'down'});
   const s=Math.max(.001,eb(local*3));
-  g.save();if(sc.hook){g.translate(W/2,1340);g.scale(s*.55,s*.55)}else{g.translate(W/2,H*.3);g.scale(s,s)}g.globalAlpha=Math.min(1,local*5);
+  g.save();if(sc.hook){const hL=Math.min(4,Math.ceil((sc.e-sc.s)/3));if(hL<=2){g.translate(W/2,Math.max(900,450+(hL-1)*210+430));g.scale(s*.8,s*.8)}else{g.translate(W/2,1340);g.scale(s*.55,s*.55)}}else{g.translate(W/2,H*.3);g.scale(s,s)}g.globalAlpha=Math.min(1,local*5);
   ({card:drawCard,up:drawChart,down:drawChart,shield:drawShield,coins:drawCoins,stat:drawStat,pie:drawPie,home:drawHome,clock:drawClock,target:drawTarget,bulb:drawBulb,versus:drawVersus,steps:drawSteps,calc:drawCalc}[sc.kind]||drawBadge)(sc,t,local);
   g.restore();
 }
