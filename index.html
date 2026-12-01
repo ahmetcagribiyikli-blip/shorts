@@ -151,6 +151,7 @@ footer{max-width:520px;margin:0 auto;padding:0 16px 28px;font-size:13px;color:va
 <label class="fx"><input type="checkbox" id="fx" checked> Müzik ve ses efektleri ekle</label>
 <div class="sync"><label for="musVol">Müzik sesi</label><output id="musv">60%</output><input type="range" id="musVol" min="0" max="1" step="0.05" value="0.6"></div>
 <label class="fx"><input type="checkbox" id="outro"> Sonuna “Follow” sahnesi ekle</label>
+<label class="fx"><input type="checkbox" id="loopOn"> Sonda hook’u tekrar göster (döngü)</label>
 <input id="chName" type="text" placeholder="Kanal adı (filigran ve son sahne, boş bırakabilirsin)" autocomplete="off" autocapitalize="off" spellcheck="false">
 <div id="status" role="status"></div>
 <div id="result" hidden>
@@ -458,6 +459,24 @@ function sfx(sink0,tz){
       const ks=tz+words[hookKey(sc)].t0*d+off;tone(ks,95,.6,.5,'sine');whoosh(ks-.1);
     }
   });
+  {
+    let last=-9;
+    const ding=(at,fq,len,vol)=>{at=Math.max(at,A);const o=ctx.createOscillator(),gn=ctx.createGain();o.type='sine';o.frequency.value=fq;gn.gain.setValueAtTime(vol,at);gn.gain.exponentialRampToValueAtTime(.001,at+len);o.connect(gn);gn.connect(sink);o.start(at);o.stop(at+len+.05)};
+    const rise=(at,len,vol)=>{at=Math.max(at,A);const o=ctx.createOscillator(),gn=ctx.createGain();o.type='triangle';o.frequency.setValueAtTime(380,at);o.frequency.exponentialRampToValueAtTime(1400,at+len);gn.gain.setValueAtTime(vol,at);gn.gain.exponentialRampToValueAtTime(.001,at+len+.05);o.connect(gn);gn.connect(sink);o.start(at);o.stop(at+len+.1)};
+    const SX=[['money',/^(money|cash|dollars?|income|salary|rich|wealth|savings?|paycheck)$/i],['debt',/^(debt|owe|loans?|late|fees?|drops?|wreck|wrecking|hurts?|lose|broke|trap)$/i],['grow',/^(grow|grows|growing|higher|rise|rises|win|wins|boost|improve|improves)$/i],['warn',/^(never|stop|mistake|wrong|avoid|false|myth)$/i]];
+    words.forEach(w=>{
+      const at=tz+w.t0*d+off;if(at-last<.7)return;
+      const x=w.x.replace(/[^\w$]/g,'');
+      const hit=SX.find(r=>r[1].test(x)||(r[0]==='money'&&/^\$/.test(x)));
+      if(hit){
+        last=at;
+        if(hit[0]==='money'){ding(at,2093,.22,.07);ding(at+.1,3136,.35,.06)}
+        else if(hit[0]==='debt')tone(at,160,.45,.12,'sawtooth');
+        else if(hit[0]==='grow')rise(at,.3,.07);
+        else{ding(at,330,.12,.08);ding(at+.16,330,.12,.08)}
+      }else if(/^\d/.test(x)){last=at;ding(at,1500,.09,.05)}
+    });
+  }
   if(OUT()){const os=tz+d+.3;whoosh(os-.05);tone(os+.45,1318,.4,.07,'sine')}
   const vol=parseFloat($('musVol').value);
   const bus=ctx.createGain();bus.gain.value=vol*.5;
@@ -817,7 +836,7 @@ $('kgen').addEventListener('click',async()=>{
   }
   kBusy=false;$('kgen').disabled=!words.length;
 });
-const OUT=()=>$('outro').checked?2.4:0;
+const OUT=()=>($('outro').checked?2.4:0)+($('loopOn').checked?1.5:0);
 function popText(x,y,sz,col,t0,ot,maxw){
   const p=(ot-t0)/.3;if(p<=0)return;
   g.font=sz+'px Anton, Impact, sans-serif';
@@ -1109,6 +1128,19 @@ function reaction(sc,wi,t){
   }
   return null;
 }
+function emZoom(i,t,d){
+  const w=words[i];if(!w)return 1;
+  const x=w.x.replace(/[^\w$%.,]/g,'');
+  if(!/^(never|stop|mistake|wrong|free|myth|false|secret|trap|hurt|fees?|debt|rich|money|savings?|percent|dollars?|\$.*|\d.*)$/i.test(x))return 1;
+  const a=t-(w.t0*d+off);
+  return(a>=0&&a<.32)?1+.075*Math.sin(a/.32*Math.PI):1;
+}
+function drawLoop(lt,t){
+  const sc=scenes[0],d=dur();
+  bg(sc,t,lt);
+  drawHook(sc,sc.s,words[sc.e-1].t0*d+off+1,d);
+  popText('WATCH AGAIN',1250,100,'#FFD23F',.2,lt,900);
+}
 function drawChar(t,sc,local,wi){
   const left=$('charPos').value!=='right',cx=left?250:W-250,base=1500;
   const am=ampAt(t),talk=am>.05;
@@ -1204,7 +1236,7 @@ function draw(t){
   g.setTransform(cv.width/W,0,0,cv.width/W,0,0);
   if(!words.length){idle();return}
   const d=dur(),f=Math.min(Math.max((t-off)/d,0),.9999);
-  if(OUT()&&t>=d+.3){drawOutro(t-d-.3,t);watermark();return}
+  if(OUT()&&t>=d+.3){const ot=t-d-.3,oo=$('outro').checked?2.4:0;if(ot<oo||!$('loopOn').checked)drawOutro(ot,t);else drawLoop(ot-oo,t);watermark();return}
   let i=words.findIndex(w=>f>=w.t0&&f<w.t1);if(i<0)i=0;
   const sc=scenes.find(s=>i>=s.s&&i<s.e)||scenes[0];
   const local=Math.max(0,t-(words[sc.s].t0*d+off));
@@ -1218,9 +1250,11 @@ function draw(t){
     scenes.forEach(o=>{if(o!==sc&&!(o===nx&&soon)&&o.blob)dropVid(o)});
   }
   
+  const zm=emZoom(i,t,d);g.save();if(zm!==1){g.translate(W/2,H*.5);g.scale(zm,zm);g.translate(-W/2,-H*.5)}
   if(sc.vid&&sc.vid.readyState>=2){vbg(sc,t,local);if(sc.kind==='stat'||sc.hook)illus(sc,t,local)}else{bg(sc,t,local);illus(sc,t,local)}
   const w=words[i];if(sc.hook)drawHook(sc,i,t,d);else caps(i,((f-w.t0)*d)/.18);
   if($('charOn').checked)drawChar(t,sc,local,i);
+  g.restore();
   g.fillStyle='rgba(255,255,255,.28)';g.fillRect(90,70,W-180,10);
   g.fillStyle='#fff';g.fillRect(90,70,(W-180)*Math.min(1,t/d),10);trans(sc,local);watermark();
 }
