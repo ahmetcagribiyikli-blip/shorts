@@ -79,6 +79,15 @@ footer{max-width:520px;margin:0 auto;padding:0 16px 28px;font-size:13px;color:va
 
 <section>
 <h2><span class="n">1</span>Senaryo</h2>
+<div class="row"><button id="poolBtn" type="button" class="primary">Bugünün senaryosunu getir</button></div>
+<div class="hint" id="poolInfo"></div>
+<div id="poolOut" hidden>
+<div class="hint" id="poolFmt"></div>
+<label class="ml" for="poolTitles">Hook başlık seçenekleri</label>
+<textarea id="poolTitles" readonly rows="4"></textarea>
+<button data-copy="poolTitles" type="button" style="width:100%;margin-top:8px">Başlıkları kopyala</button>
+<div class="row" style="margin-top:10px"><button id="poolUndo" type="button">Bunu havuza geri koy</button></div>
+</div>
 <textarea id="script" placeholder="Senaryonun seslendirilecek İngilizce metnini buraya yapıştır. Köşeli parantez içindeki notlar [like this] yok sayılır. İlk cümle otomatik hook olur."></textarea>
 <div class="hint" id="count">Henüz metin yok.</div>
 </section>
@@ -182,6 +191,10 @@ footer{max-width:520px;margin:0 auto;padding:0 16px 28px;font-size:13px;color:va
 </main>
 <footer>Stok videolar <a href="https://pixabay.com" target="_blank" rel="noopener">Pixabay</a> ve <a href="https://www.pexels.com" target="_blank" rel="noopener">Pexels</a> tarafından sağlanır.</footer>
 
+<script src="senaryolar1.js"></script>
+<script src="senaryolar2.js"></script>
+<script src="senaryolar3.js"></script>
+<script src="senaryolar4.js"></script>
 <script>
 (function(){
 const $=id=>document.getElementById(id);
@@ -379,7 +392,7 @@ function emoji(sc,local){
 
 function VS(s){
   const m=s.split(/\b(?:vs\.?|versus|instead of|rather than|better than|or)\b/i);
-  const f=x=>(keyWords(x||'')[0]||'').toUpperCase();
+  const f=x=>(keyWords(x||'')[0]||((x||'').match(/[A-Za-z]+/g)||[]).pop()||'').toUpperCase();
   return m.length>1?[f(m[0])||'OPTION A',f(m[m.length-1])||'OPTION B']:['WRONG','RIGHT'];
 }
 function KIND(s){
@@ -1526,6 +1539,28 @@ $('save').addEventListener('click',async()=>{
   say('İndirme başladı. Olmazsa videoya uzun bas.');
 });
 
+function poolList(){return window.POOL||[]}
+function getUsed(){try{return JSON.parse(localStorage.getItem('poolUsed')||'[]')}catch(e){return[]}}
+function setUsed(a){try{localStorage.setItem('poolUsed',JSON.stringify(a))}catch(e){}}
+function poolInfo(){
+  const P=poolList(),u=new Set(getUsed()),left=P.filter(x=>!u.has(x.i)).length;
+  $('poolInfo').textContent=P.length?('Havuzda '+left+' senaryo kaldı (toplam '+P.length+').'):'Senaryo havuzu yüklenemedi. senaryolar1.js dosyası da GitHub’da index.html ile aynı yerde olmalı.';
+  $('poolBtn').disabled=!P.length||!left;
+}
+let lastPool=null;
+$('poolBtn').addEventListener('click',()=>{
+  const P=poolList(),u=getUsed(),us=new Set(u),it=P.find(x=>!us.has(x.i));
+  if(!it){poolInfo();return}
+  lastPool=it;u.push(it.i);setUsed(u);
+  $('script').value=it.s.trim();$('script').dispatchEvent(new Event('input'));
+  $('poolTitles').value=it.t.join('\n');$('poolFmt').textContent='Format: '+it.f+'. Bu senaryo havuzdan düşüldü.';$('poolOut').hidden=false;
+  poolInfo();
+});
+$('poolUndo').addEventListener('click',()=>{
+  if(!lastPool)return;
+  setUsed(getUsed().filter(x=>x!==lastPool.i));lastPool=null;$('poolOut').hidden=true;poolInfo();
+});
+poolInfo();
 function renum(){let n=0;document.querySelectorAll('main section').forEach(sec=>{if(sec.style.display==='none')return;const b=sec.querySelector('.n');if(b)b.textContent=++n})}
 function setImg(show){$('imgSec').style.display=show?'':'none';$('imgToggle').textContent=show?'Stok / kendi video bölümünü gizle':'Stok / kendi video bölümünü göster';try{localStorage.setItem('imgSec',show?'1':'0')}catch(e){}renum()}
 $('imgToggle').addEventListener('click',()=>setImg($('imgSec').style.display==='none'));
